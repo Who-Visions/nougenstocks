@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   ArrowDownRight,
@@ -32,7 +32,7 @@ import { StockDetailModal } from './StockDetailModal'
 import { UnkOracleModal } from './UnkOracleModal'
 import { TradingJournal } from './TradingJournal'
 import { MacroScanners } from './MacroScanners'
-import { fetchLiveQuote, type LiveQuote } from './marketApi'
+import { applyQuoteBatch, fetchLiveQuote, type LiveQuote } from './marketApi'
 import {
   calculatePositionSize,
   SETUP_GRADES,
@@ -167,6 +167,8 @@ function App() {
   })
   const [liveQuotes, setLiveQuotes] = useState<Record<string, LiveQuote>>({})
   const [liveLoading, setLiveLoading] = useState(false)
+  const quotesInFlight = useRef<number | null>(null)
+  const quoteFeedGeneration = useRef(0)
   const [lastLiveTime, setLastLiveTime] = useState<string | null>(null)
   const [liveError, setLiveError] = useState<string | null>(null)
 
@@ -200,24 +202,18 @@ function App() {
   // Fetch Live Quotes for Watchlist + Active Ticker + Macro Indices
   const fetchWatchlistQuotes = async (symbolsToFetch?: string[]) => {
     const symbols = symbolsToFetch || Array.from(new Set([...watchlist, activeTicker, ...INDEX_TICKERS]))
-    if (symbols.length === 0) return
+    const generation = quoteFeedGeneration.current
+    if (symbols.length === 0 || quotesInFlight.current === generation) return
+    quotesInFlight.current = generation
     setLiveLoading(true)
-    setLiveError(null)
 
     try {
       const results = await Promise.allSettled(symbols.map(sym => fetchLiveQuote(sym)))
-      const newQuotes: Record<string, LiveQuote> = {}
-      let successCount = 0
-      results.forEach((res, idx) => {
-        const sym = symbols[idx]
-        if (res.status === 'fulfilled' && res.value) {
-          newQuotes[sym] = res.value
-          successCount++
-        }
-      })
+      if (generation !== quoteFeedGeneration.current) return
+      setLiveQuotes(prev => applyQuoteBatch(prev, symbols, results))
+      const successCount = results.filter(result => result.status === 'fulfilled' && result.value !== null).length
 
       if (successCount > 0) {
-        setLiveQuotes(prev => ({ ...prev, ...newQuotes }))
         const timeStr = new Intl.DateTimeFormat('en-US', {
           timeZone: 'America/New_York',
           hour: 'numeric',
@@ -226,13 +222,23 @@ function App() {
           timeZoneName: 'short',
         }).format(new Date())
         setLastLiveTime(timeStr)
+        setLiveError(successCount < symbols.length
+          ? `${symbols.length - successCount} of ${symbols.length} quotes unavailable in the latest poll`
+          : null)
       } else {
-        setLiveError('Live feed endpoint offline or rate limited')
+        setLastLiveTime(null)
+        setLiveError('No quotes returned in the latest poll')
       }
-    } catch (err: any) {
-      setLiveError(err?.message || 'Failed to fetch live quotes')
+    } catch {
+      if (generation !== quoteFeedGeneration.current) return
+      setLiveQuotes(prev => applyQuoteBatch(prev, symbols, []))
+      setLastLiveTime(null)
+      setLiveError('Failed to fetch quotes')
     } finally {
-      setLiveLoading(false)
+      if (quotesInFlight.current === generation) {
+        quotesInFlight.current = null
+        setLiveLoading(false)
+      }
     }
   }
 
@@ -240,12 +246,17 @@ function App() {
     const next = !isLiveMarket
     setIsLiveMarket(next)
     localStorage.setItem('nougenstocks.live-feed.v1', String(next))
-    if (next) {
-      fetchWatchlistQuotes()
+    if (!next) {
+      quoteFeedGeneration.current++
+      quotesInFlight.current = null
+      setLiveLoading(false)
+      setLiveQuotes({})
+      setLastLiveTime(null)
+      setLiveError(null)
     }
   }
 
-  // Polling for Live Quotes when feed is active (Always Live)
+  // The same poll serves the initial load, periodic refresh, and manual retry.
   useEffect(() => {
     if (!isLiveMarket) return
     fetchWatchlistQuotes()
@@ -253,7 +264,7 @@ function App() {
       fetchWatchlistQuotes()
     }, 45_000)
     return () => window.clearInterval(interval)
-  }, [isLiveMarket, watchlist.join(',')])
+  }, [isLiveMarket, watchlist.join(','), activeTicker])
 
   // Hydrate Macro Indices with real-time quote feeds
   const displayIndices = useMemo(() => {
@@ -925,7 +936,7 @@ function App() {
               <span>
                 Showing <b>{visibleStocks.length}</b> of <b>{watchlist.length}</b> symbols
                 {isLiveMarket ? (
-                  <span className="live-provenance-note"> · Yahoo Finance v8 proxy active {lastLiveTime ? `(synced ${lastLiveTime})` : ''}</span>
+                  <span className="live-provenance-note"> · Yahoo Finance v8 proxy active {lastLiveTime ? `(last successful poll ${lastLiveTime})` : ''}</span>
                 ) : (
                   <span className="sample-note"> · sample metrics, no live Unk score</span>
                 )}
@@ -952,8 +963,8 @@ function App() {
 
       {/* Stock Deep-Dive Dossier Modal */}
       <StockDetailModal
-        stock={selectedStock}
-        liveQuote={selectedStock ? liveQuotes[selectedStock.symbol] || null : null}
+        stock={selectedStock ? stocks.find(stock => stock.symbol === selectedStock.symbol) ?? selectedStock : null}
+        liveQuote={isLiveMarket && selectedStock ? liveQuotes[selectedStock.symbol] || null : null}
         onClose={() => setSelectedStock(null)}
         onLoadIntoPlanner={s => loadStockIntoPlanner(s)}
       />
