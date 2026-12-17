@@ -74,9 +74,9 @@ export function MacroScanners({ stocks, onSelectStock, onApplyFilter }: MacroSca
       {/* Macro Regime Cards Strip */}
       <div className="macro-section-head">
         <div>
-          <div className="section-kicker">MACROECONOMIC CATALYSTS &amp; GEX PROFILES</div>
+          <div className="section-kicker">MACRO CONTEXT · SAMPLE DATA</div>
           <h2>Institutional Drivers, Dealer Walls &amp; Rebalances</h2>
-          <p>Synthesized cross-desk catalysts from YouTube institutional desks and ETF rebalances.</p>
+          <p>Discussion points from third-party videos; figures and claims are unverified and not current quotes or advice.</p>
         </div>
       </div>
 
@@ -113,7 +113,7 @@ export function MacroScanners({ stocks, onSelectStock, onApplyFilter }: MacroSca
               View Wheel Setups ({wheelSetups.length})
             </button>
           </div>
-          <p className="scanner-desc">High FCF, low P/E (&le;22x), and range oscillation above 200 DMA with GEX Put Wall support.</p>
+          <p className="scanner-desc">Sample watchlist filter (fixed symbols or P/E &le;22x) on illustrative data; no live FCF, moving-average or GEX input.</p>
           <div className="scanner-tickers">
             {wheelSetups.map(s => (
               <button key={s.symbol} className="scanner-pill" onClick={() => onSelectStock(s)}>
@@ -149,7 +149,7 @@ export function MacroScanners({ stocks, onSelectStock, onApplyFilter }: MacroSca
               Filter Watchlist ({highConviction.length})
             </button>
           </div>
-          <p className="scanner-desc">Highest scoring multi-factor equities combining robust balance sheets with institutional motion.</p>
+          <p className="scanner-desc">Prototype score from illustrative inputs; this is not Unk’s upstream scoring model.</p>
           <div className="scanner-tickers">
             {highConviction.map(s => (
               <button key={s.symbol} className="scanner-pill" onClick={() => onSelectStock(s)}>

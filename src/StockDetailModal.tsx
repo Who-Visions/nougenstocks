@@ -168,10 +168,11 @@ export function StockDetailModal({ stock, liveQuote, onClose, onLoadIntoPlanner 
               <Coins size={15} className="positive" />
               <span>Options Wheel &amp; "Paid to DCA" Desk Plan</span>
             </div>
-            <span className="wheel-yield-badge">+{wheelPlan.annualizedYieldPct}% Est. APR</span>
+            <span className="wheel-yield-badge">+{wheelPlan.annualizedYieldPct}% Sample APR</span>
           </div>
 
           <p className="wheel-explainer">
+            <b>Sample formula, not option-chain or dealer data. Not financial advice.</b>{' '}
             <b>Options Desk Rule:</b> Don't market-buy at highs. Sell near-the-money Cash-Secured Puts to get paid to dollar-cost average. If assigned, your net basis is discounted; if unassigned, you keep 100% of the premium.
           </p>
 
@@ -201,7 +202,7 @@ export function StockDetailModal({ stock, liveQuote, onClose, onLoadIntoPlanner 
           <div className="wheel-callout-foot">
             <div className="wheel-callout-text">
               <Layers size={13} />
-              <span><b>Dealer GEX Floor:</b> ${wheelPlan.gexSupportLevel.toFixed(2)} (Market Maker Put Wall)</span>
+              <span><b>Illustrative support level:</b> ${wheelPlan.gexSupportLevel.toFixed(2)} (computed from price, not dealer positioning)</span>
             </div>
             <button
               className="wheel-action-btn"
