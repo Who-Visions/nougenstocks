@@ -40,3 +40,19 @@ export async function fetchLiveNews(symbol: string): Promise<LiveNewsItem[]> {
     return []
   }
 }
+
+// Replace only the symbols included in this poll. A failed symbol has no
+// current quote; leaving the old value would label the fallback as live.
+export function applyQuoteBatch(
+  previous: Record<string, LiveQuote>,
+  symbols: string[],
+  results: PromiseSettledResult<LiveQuote | null>[],
+): Record<string, LiveQuote> {
+  const next = { ...previous }
+  symbols.forEach((symbol, index) => {
+    const result = results[index]
+    if (result?.status === 'fulfilled' && result.value) next[symbol] = result.value
+    else delete next[symbol]
+  })
+  return next
+}
