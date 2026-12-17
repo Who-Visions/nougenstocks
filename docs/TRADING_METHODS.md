@@ -1,6 +1,6 @@
 # Trading methods and provenance
 
-NouGenStocks carries forward the risk settings documented in [Unk](https://github.com/Who-Visions/unk-app-ai), the trading system Dave used. The upstream project documents three horizons and their default per-trade risk and reward-to-risk parameters:
+NouGenStocks carries forward the risk settings documented in [Unk](https://github.com/Who-Visions/unk-app-ai), the trading system the operator used. The upstream project documents three horizons and their default per-trade risk and reward-to-risk parameters:
 
 | Horizon | Risk budget | Target multiple | Upstream source |
 | --- | ---: | ---: | --- |
